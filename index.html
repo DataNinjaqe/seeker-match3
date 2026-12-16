@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0e17">
+<title>Seeker 消消乐</title>
+<style>
+  :root{
+    --bg:#0a0e17; --bg2:#0e1422; --panel:#141b2c; --panel2:#1a2338;
+    --ink:#eef2ff; --muted:#93a0bd; --line:#26314d;
+    --mint:#14f195; --violet:#9945ff; --cyan:#00c2ff; --amber:#ffb020; --rose:#ff4d6d;
+    --board:#101827; --cell:#182238; --cell2:#141d31;
+    --shadow:0 18px 44px rgba(0,0,0,.45); --staroff:#3d4c72;
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#e9f4ee; --bg2:#dcefe4; --panel:#ffffff; --panel2:#f2f7f3;
+      --ink:#12201a; --muted:#5b6f66; --line:#cfe0d6;
+      --board:#16213a; --cell:#1d2a47; --cell2:#19263f;
+      --shadow:0 18px 40px rgba(18,60,40,.18); --staroff:#c3d2c9;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:
+      radial-gradient(560px 380px at 85% -60px, rgba(153,69,255,.20), transparent 65%),
+      radial-gradient(520px 360px at -10% 22%, rgba(20,241,149,.14), transparent 65%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    color:var(--ink); min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+  button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+  .wrap{max-width:1020px;margin:0 auto;padding:14px 14px 28px}
+
+  /* ---------- wallet bar ---------- */
+  .walletbar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px 12px;box-shadow:var(--shadow);
+  }
+  .solmark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#14f195,#00c2ff 55%,#9945ff)}
+  .solmark svg{width:22px;height:22px}
+  .walletinfo{flex:1 1 150px;min-width:0}
+  .walletinfo .wname{font-weight:800;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .walletinfo .wsub{font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5b6b8c;margin-right:6px;vertical-align:1px}
+  .dot.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;justify-content:center;
+    padding:9px 16px;border-radius:999px;font-weight:800;font-size:14px;min-height:40px;
+    transition:transform .12s ease,filter .12s ease;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-primary{background:linear-gradient(92deg,#14f195,#00c2ff);color:#04241a}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--mint)}
+  .iconbtn{width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+  .iconbtn:active{transform:scale(.94)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,520px) 300px;gap:18px;justify-content:center;align-items:start;margin-top:16px}
+  @media (max-width:860px){.layout{grid-template-columns:minmax(0,520px)}}
+
+  /* ---------- HUD ---------- */
+  .hud{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin-bottom:12px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:9px 12px;text-align:center}
+  .stat .label{font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+  .stat .value{font-size:23px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat .value small{font-size:13px;color:var(--muted);font-weight:700}
+  .stat.warn .value{color:var(--rose)}
+  .progress{height:9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:5px}
+  .progress>i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#14f195,#00c2ff,#9945ff);transition:width .45s cubic-bezier(.2,.9,.3,1)}
+  .stars{font-size:14px;letter-spacing:3px;color:var(--staroff);line-height:1}
+  .stars .lit{color:var(--amber);text-shadow:0 0 9px rgba(255,176,32,.75)}
+  .combo{height:26px;text-align:center;font-weight:900;font-size:17px;color:var(--amber);
+    text-shadow:0 2px 14px rgba(255,176,32,.4);opacity:0;transition:opacity .2s}
+  .combo.show{opacity:1}
+
+  /* ---------- board ---------- */
+  .boardwrap{position:relative;border-radius:22px;padding:10px;
+    background:linear-gradient(160deg,rgba(20,241,149,.35),rgba(0,194,255,.18) 45%,rgba(153,69,255,.4));
+    box-shadow:var(--shadow)}
+  .board{position:relative;width:100%;aspect-ratio:1;border-radius:16px;background:var(--board);
+    overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+  .cells i{background:var(--cell)}
+  .cells i.alt{background:var(--cell2)}
+  .tile{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:0;min-height:0;
+    display:grid;place-items:center;
+    transition:transform .30s cubic-bezier(.25,.9,.35,1.08);will-change:transform;z-index:2}
+  .tile .gem{width:90%;height:90%;display:grid;place-items:center;border-radius:26%;
+    transition:transform .16s ease,filter .16s ease;pointer-events:none}
+  .tile svg{width:100%;height:100%;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+  .tile.selected{z-index:5}
+  .tile.selected .gem{transform:scale(1.14);filter:brightness(1.25)}
+  .tile.selected .gem::after{content:"";position:absolute;inset:2%;border:3px solid #fff;border-radius:26%;
+    box-shadow:0 0 0 2px rgba(0,194,255,.8),0 0 16px rgba(0,194,255,.8)}
+  .tile{position:absolute}
+  .tile .gem{position:relative}
+  .tile.hint .gem{animation:hintpulse .55s ease-in-out 3}
+  @keyframes hintpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18);filter:brightness(1.45)}}
+  .tile.clearing{z-index:6}
+  .tile.clearing .gem{animation:pop .26s ease-in forwards}
+  @keyframes pop{35%{transform:scale(1.28) rotate(6deg);filter:brightness(1.9)}
+    100%{transform:scale(0) rotate(-14deg);opacity:0}}
+  .tile.born .gem{animation:born .34s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes born{0%{transform:scale(.2);filter:brightness(2.2)}100%{transform:scale(1)}}
+  .spark{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:8;
+    animation:sparkfly .55s ease-out forwards}
+  @keyframes sparkfly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .beam{position:absolute;pointer-events:none;z-index:7;border-radius:99px;opacity:.95;
+    background:linear-gradient(90deg,transparent,#fff,#00c2ff,transparent);
+    box-shadow:0 0 18px #00c2ff;animation:beamfade .34s ease-out forwards}
+  @keyframes beamfade{from{opacity:1}to{opacity:0}}
+  .floatscore{position:absolute;z-index:9;font-weight:900;color:#fff;pointer-events:none;
+    text-shadow:0 2px 8px rgba(0,0,0,.65);animation:floatup .85s ease-out forwards;transform:translate(-50%,-50%)}
+  @keyframes floatup{to{transform:translate(-50%,-190%);opacity:0}}
+
+  .controls{display:flex;gap:10px;margin-top:14px}
+  .controls .btn{flex:1}
+  .howto{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:12px 14px;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .howto b{color:var(--ink)}
+  .howto .row{display:flex;gap:8px;align-items:center}
+  .howto .mini{width:22px;height:22px;flex:0 0 auto}
+  .howto .mini svg{width:100%;height:100%}
+
+  /* ---------- side / leaderboard ---------- */
+  .side{display:grid;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+  .lb{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .lb li{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:8px 11px;font-size:13.5px}
+  .lb li.me{border-color:var(--mint)}
+  .lb .rank{font-weight:900;width:24px;text-align:center;color:var(--muted)}
+  .lb li:nth-child(1) .rank{color:var(--amber)}
+  .lb .who{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+  .lb .who small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+  .lb .pts{font-weight:900;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:14px 6px;line-height:1.6}
+  .levelchips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-width:44px;height:40px;padding:0 12px;border-radius:12px;background:var(--panel2);
+    border:1px solid var(--line);font-weight:800;font-size:14px}
+  .chip.cur{background:linear-gradient(92deg,#14f195,#00c2ff);color:#04241a;border-color:transparent}
+  .chip.locked{opacity:.42}
+
+  /* ---------- modal / toast ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(4,8,16,.66);backdrop-filter:blur(4px);
+    display:none;place-items:center;z-index:50;padding:18px}
+  .overlay.open{display:grid}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:22px;max-width:420px;width:100%;
+    padding:22px;box-shadow:var(--shadow);animation:sheetin .28s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes sheetin{from{transform:translateY(22px) scale(.96);opacity:0}}
+  .sheet h2{margin:0 0 6px;font-size:21px}
+  .sheet p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.65}
+  .sheet .bigstars{font-size:40px;letter-spacing:8px;text-align:center;color:var(--staroff);margin:4px 0 8px}
+  .sheet .bigstars .lit{color:var(--amber);text-shadow:0 0 18px rgba(255,176,32,.8)}
+  .sheet .actions{display:grid;gap:9px;margin-top:14px}
+  .addrrow{display:flex;gap:8px}
+  .addrrow input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);padding:0 12px;font:inherit;font-size:13.5px}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,18px);background:#101a2e;color:#eef2ff;border:1px solid #2b3a5f;
+    padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;
+    transition:all .25s ease;z-index:60;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .confetti{position:fixed;top:-14px;z-index:55;width:9px;height:14px;border-radius:3px;pointer-events:none;
+    animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(108dvh) rotate(680deg);opacity:.15}}
+  @media (prefers-reduced-motion:reduce){
+    .tile{transition-duration:.05s}.tile.hint .gem,.tile.born .gem{animation:none}
+    .confetti{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 钱包栏 -->
+  <div class="walletbar">
+    <div class="solmark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 5.5h12l-2.6 3H3.9l2.6-3Z" fill="#04241a"/><path d="M6.5 10.5h12l-2.6 3H3.9l2.6-3Z" fill="#04241a" opacity=".75"/><path d="M6.5 15.5h12l-2.6 3H3.9l2.6-3Z" fill="#04241a" opacity=".5"/></svg>
+    </div>
+    <div class="walletinfo">
+      <div class="wname"><span class="dot" id="walletDot"></span><span id="walletName">未连接钱包</span></div>
+      <div class="wsub" id="walletSub">分数记在钱包名下 · 只读不转账</div>
+    </div>
+    <button class="iconbtn" id="soundBtn" aria-label="音效开关" title="音效开关">🔊</button>
+    <button class="btn btn-primary" id="walletBtn">连接 SOL 钱包</button>
+  </div>
+
+  <div class="layout">
+    <main>
+      <!-- HUD -->
+      <div class="hud">
+        <div class="stat"><div class="label">关卡</div><div class="value" id="hudLevel">1</div></div>
+        <div class="stat">
+          <div class="label">分数 <span class="stars" id="hudStars"></span></div>
+          <div class="value"><span id="hudScore">0</span> <small>/ <span id="hudTarget">0</span></small></div>
+          <div class="progress"><i id="hudProgress"></i></div>
+        </div>
+        <div class="stat" id="movesStat"><div class="label">剩余步数</div><div class="value" id="hudMoves">25</div></div>
+      </div>
+      <div class="combo" id="combo"></div>
+
+      <!-- 棋盘 -->
+      <div class="boardwrap">
+        <div class="board" id="board" role="grid" aria-label="8乘8宝石棋盘，滑动或点选相邻宝石交换">
+          <div class="cells" id="cells" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-ghost" id="hintBtn">💡 提示</button>
+        <button class="btn btn-ghost" id="shuffleBtn">🔀 洗牌</button>
+        <button class="btn btn-ghost" id="restartBtn">↻ 重开本关</button>
+      </div>
+
+      <div class="howto">
+        <div class="row"><span class="mini" data-mini="line"></span><span><b>四连</b>生成光束宝石，消除时横扫一整行 / 一整列。</span></div>
+        <div class="row"><span class="mini" data-mini="nova"></span><span><b>五连</b>生成新星，与任意宝石交换即可清掉全屏同色。</span></div>
+        <div class="row"><span class="mini" data-mini="gem"></span><span>滑动或先点一颗、再点相邻一颗来交换。连锁越多，每颗宝石分越高。步数用完前达到目标分过关。</span></div>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="card">
+        <h2>🏆 排行榜</h2>
+        <p class="sub">按钱包地址记录本机最高分。连接钱包后，你的成绩会挂在地址名下。</p>
+        <ol class="lb" id="leaderboard"></ol>
+        <div class="empty" id="lbEmpty">还没有成绩<br>打完一关就会上榜</div>
+      </section>
+      <section class="card">
+        <h2>选关</h2>
+        <p class="sub">过关解锁下一关，越往后宝石颜色越多、目标分越高。</p>
+        <div class="levelchips" id="levelChips"></div>
+      </section>
+      <section class="card">
+        <h2>总分</h2>
+        <p class="sub" style="margin-bottom:2px">本轮累计 <b id="totalScore" style="color:var(--ink)">0</b> 分 · 历史最高 <b id="bestScore" style="color:var(--ink)">0</b> 分</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- 钱包弹窗 -->
+<div class="overlay" id="walletOverlay" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+  <div class="sheet">
+    <h2 id="walletTitle">连接 SOL 钱包</h2>
+    <p id="walletMsg">在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="connectBtn">连接钱包</button>
+      <div class="addrrow">
+        <input id="addrInput" placeholder="或粘贴钱包地址，只读查看" autocomplete="off" spellcheck="false" aria-label="钱包地址">
+        <button class="btn btn-ghost" id="watchBtn">查看</button>
+      </div>
+      <button class="btn btn-ghost" id="walletClose">先以游客身份玩</button>
+    </div>
+  </div>
+</div>
+
+<!-- 关卡结算弹窗 -->
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="sheet" style="text-align:center">
+    <div class="bigstars" id="resultStars"></div>
+    <h2 id="resultTitle">过关！</h2>
+    <p id="resultMsg"></p>
+    <div class="actions">
+      <button class="btn btn-primary" id="nextBtn">下一关 →</button>
+      <button class="btn btn-ghost" id="replayBtn">再打一次本关</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= 基础 ================= */
+var ROWS = 8, COLS = 8;
+var $ = function(id){ return document.getElementById(id); };
+var boardEl = $("board");
+var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+var fmt = function(n){ return n.toLocaleString("zh-CN"); };
+
+/* 宝石定义：颜色 + 形状 */
+var GEMS = [
+  { name:"红宝石", c1:"#ff8fa3", c2:"#e11d48", shape:"hex" },
+  { name:"蓝宝石", c1:"#7dd3fc", c2:"#2563eb", shape:"diamond" },
+  { name:"翡翠",   c1:"#6ee7b7", c2:"#059669", shape:"circle" },
+  { name:"黄水晶", c1:"#fde68a", c2:"#f59e0b", shape:"triangle" },
+  { name:"紫水晶", c1:"#d8b4fe", c2:"#9333ea", shape:"pentagon" },
+  { name:"青玉",   c1:"#67e8f9", c2:"#0891b2", shape:"drop" }
+];
+function gemSVG(type, special){
+  if (special === "nova"){
+    return '<svg viewBox="0 0 100 100"><defs><radialGradient id="nv" cx="38%" cy="32%">'
+      + '<stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#a5f3fc"/>'
+      + '<stop offset="70%" stop-color="#9945ff"/><stop offset="100%" stop-color="#3b0764"/></radialGradient></defs>'
+      + '<circle cx="50" cy="50" r="40" fill="url(#nv)"/>'
+      + '<path d="M50 14 L57 42 L86 50 L57 58 L50 86 L43 58 L14 50 L43 42 Z" fill="#fff" opacity=".92"/>'
+      + '<circle cx="50" cy="50" r="8" fill="#14f195"/></svg>';
+  }
+  var g = GEMS[type], id = "g" + type + Math.random().toString(36).slice(2,7);
+  var shapes = {
+    hex:      '<polygon points="50,8 86,29 86,71 50,92 14,71 14,29"/>',
+    diamond:  '<polygon points="50,6 88,50 50,94 12,50"/>',
+    circle:   '<circle cx="50" cy="50" r="42"/>',
+    triangle: '<polygon points="50,10 90,84 10,84"/>',
+    pentagon: '<polygon points="50,8 90,38 75,88 25,88 10,38"/>',
+    drop:     '<path d="M50 6 C50 6 86 46 86 66 A36 36 0 1 1 14 66 C14 46 50 6 50 6 Z"/>'
+  };
+  var inner = shapes[g.shape].replace("/>", ' fill="url(#' + id + ')" stroke="rgba(255,255,255,.55)" stroke-width="3"/>');
+  var facet = '<polygon points="50,22 72,50 50,78 28,50" fill="rgba(255,255,255,.28)"/>';
+  var shine = '<ellipse cx="36" cy="30" rx="13" ry="8" fill="rgba(255,255,255,.75)" transform="rotate(-24 36 30)"/>';
+  var beam = "";
+  if (special === "row") beam = '<rect x="6" y="43" width="88" height="14" rx="7" fill="#fff" opacity=".92"/><rect x="6" y="47.5" width="88" height="5" rx="2.5" fill="#00c2ff"/>';
+  if (special === "col") beam = '<rect x="43" y="6" width="14" height="88" rx="7" fill="#fff" opacity=".92"/><rect x="47.5" y="6" width="5" height="88" rx="2.5" fill="#00c2ff"/>';
+  return '<svg viewBox="0 0 100 100"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0%" stop-color="' + g.c1 + '"/><stop offset="100%" stop-color="' + g.c2 + '"/>'
+    + '</linearGradient></defs>' + inner + facet + beam + shine + '</svg>';
+}
+
+/* ================= 关卡 ================= */
+var LEVELS = [
+  { target:6000,  moves:25, types:5 },
+  { target:9000,  moves:25, types:5 },
+  { target:12000, moves:24, types:5 },
+  { target:15000, moves:24, types:6 },
+  { target:19000, moves:23, types:6 },
+  { target:24000, moves:23, types:6 },
+  { target:30000, moves:22, types:6 },
+  { target:37000, moves:22, types:6 },
+  { target:45000, moves:21, types:6 },
+  { target:55000, moves:21, types:6 }
+];
+function levelCfg(n){
+  if (n <= LEVELS.length) return LEVELS[n-1];
+  var extra = n - LEVELS.length;
+  return { target:55000 + extra*9000, moves:21, types:6 };
+}
+
+/* ================= 状态 ================= */
+var state = {
+  level:1, unlocked:1, score:0, total:0, moves:0, busy:false,
+  selected:null, sound:true, over:false, savedThisLevel:false
+};
+var board = [];           /* board[r][c] = {id,type,special} | null */
+var els = {};             /* id -> element */
+var nextId = 1;
+
+function store(key, val){
+  try{
+    if (val === undefined){ var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+    localStorage.setItem(key, JSON.stringify(val));
+  }catch(e){ return null; }
+}
+var LB_KEY = "seeker-match3-leaderboard-v1";
+var PROG_KEY = "seeker-match3-progress-v1";
+
+/* ================= 音效 ================= */
+var audioCtx = null;
+function tone(freq, dur, type, vol, delay){
+  if (!state.sound) return;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || .12, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + .02);
+  }catch(e){}
+}
+var sfx = {
+  swap:function(){ tone(420,.09,"sine",.08); tone(640,.09,"sine",.07,.05); },
+  bad:function(){ tone(180,.14,"square",.05); },
+  pop:function(chain){ var base = 520 + chain*90;
+    tone(base,.12,"triangle",.14); tone(base*1.335,.12,"triangle",.12,.05); tone(base*1.5,.16,"triangle",.12,.1); },
+  special:function(){ [660,880,1100,1320].forEach(function(f,i){ tone(f,.16,"triangle",.12,i*.06); }); },
+  nova:function(){ tone(300,.4,"sawtooth",.07); [880,1174,1568].forEach(function(f,i){ tone(f,.22,"triangle",.13,.08+i*.07); }); },
+  win:function(){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f,.26,"triangle",.14,i*.11); }); },
+  lose:function(){ [392,330,262].forEach(function(f,i){ tone(f,.3,"triangle",.11,i*.16); }); }
+};
+
+/* ================= 棋盘生成 ================= */
+function randType(){ return Math.floor(Math.random() * levelCfg(state.level).types); }
+function makeGem(type){ return { id: nextId++, type: type, special: null }; }
+
+function genBoard(){
+  do{
+    board = [];
+    for (var r = 0; r < ROWS; r++){
+      board.push([]);
+      for (var c = 0; c < COLS; c++){
+        var t;
+        do{ t = randType(); }
+        while ((c >= 2 && board[r][c-1].type === t && board[r][c-2].type === t) ||
+               (r >= 2 && board[r-1][c].type === t && board[r-2][c].type === t));
+        board[r].push(makeGem(t));
+      }
+    }
+  }while (!findMove());
+}
+
+function createEl(gem, r, c){
+  var el = document.createElement("button");
+  el.className = "tile";
+  el.type = "button";
+  el.setAttribute("role","gridcell");
+  el.innerHTML = '<span class="gem">' + gemSVG(gem.type, gem.special) + '</span>';
+  el.dataset.r = r; el.dataset.c = c;
+  el.style.transform = "translate(" + c*100 + "%," + r*100 + "%)";
+  el.setAttribute("aria-label", gem.special === "nova" ? "新星宝石" : GEMS[gem.type].name);
+  boardEl.appendChild(el);
+  els[gem.id] = el;
+  return el;
+}
+function refreshEl(gem){
+  var el = els[gem.id]; if (!el) return;
+  el.innerHTML = '<span class="gem">' + gemSVG(gem.type, gem.special) + '</span>';
+  el.setAttribute("aria-label", gem.special === "nova" ? "新星宝石" :
+    GEMS[gem.type].name + (gem.special ? "光束宝石" : ""));
+}
+function syncPositions(){
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
+    var gem = board[r][c]; if (!gem) continue;
+    var el = els[gem.id]; if (!el) continue;
+    el.dataset.r = r; el.dataset.c = c;
+    el.style.transform = "translate(" + c*100 + "%," + r*100 + "%)";
+  }
+}
+function renderAll(){
+  Object.keys(els).forEach(function(id){ els[id].remove(); });
+  els = {};
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++)
+    if (board[r][c]) createEl(board[r][c], r, c);
+}
+
+/* ================= 匹配判定 ================= */
+function findMatches(){
+  var groups = [], r, c, run;
+  for (r = 0; r < ROWS; r++){
+    c = 0;
+    while (c < COLS){
+      var gem = board[r][c];
+      if (!gem || gem.type < 0){ c++; continue; }
+      run = 1;
+      while (c + run < COLS && board[r][c+run] && board[r][c+run].type === gem.type) run++;
+      if (run >= 3){
+        var cells = [];
+        for (var i = 0; i < run; i++) cells.push([r, c+i]);
+        groups.push({ cells:cells, dir:"row", type:gem.type, len:run });
+      }
+      c += run;
+    }
+  }
+  for (c = 0; c < COLS; c++){
+    r = 0;
+    while (r < ROWS){
+      var g2 = board[r][c];
+      if (!g2 || g2.type < 0){ r++; continue; }
+      run = 1;
+      while (r + run < ROWS && board[r+run][c] && board[r+run][c].type === g2.type) run++;
+      if (run >= 3){
+        var cells2 = [];
+        for (var j = 0; j < run; j++) cells2.push([r+j, c]);
+        groups.push({ cells:cells2, dir:"col", type:g2.type, len:run });
+      }
+      r += run;
+    }
+  }
+  return groups;
+}
+function swapCells(a, b){
+  var tmp = board[a[0]][a[1]];
+  board[a[0]][a[1]] = board[b[0]][b[1]];
+  board[b[0]][b[1]] = tmp;
+}
+function findMove(){
+  var dirs = [[0,1],[1,0]];
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
+    var gem = board[r][c]; if (!gem) continue;
+    for (var d = 0; d < 2; d++){
+      var r2 = r + dirs[d][0], c2 = c + dirs[d][1];
+      if (r2 >= ROWS || c2 >= COLS) continue;
+      var other = board[r2][c2]; if (!other) continue;
+      if (gem.special === "nova" || other.special === "nova") return [[r,c],[r2,c2]];
+      swapCells([r,c],[r2,c2]);
+      var ok = findMatches().length > 0;
+      swapCells([r,c],[r2,c2]);
+      if (ok) return [[r,c],[r2,c2]];
+    }
+  }
+  return null;
+}
+
+/* ================= 特效 ================= */
+function sparks(r, c, color){
+  var size = boardEl.clientWidth / COLS;
+  for (var i = 0; i < 6; i++){
+    var s = document.createElement("span");
+    s.className = "spark";
+    s.style.background = color;
+    s.style.left = ((c + .5) * size - 3) + "px";
+    s.style.top = ((r + .5) * size - 3) + "px";
+    var ang = Math.random() * Math.PI * 2, dist = size * (.5 + Math.random() * .7);
+    s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+    s.style.setProperty("--dy", Math.sin(ang) * dist + "px");
+    boardEl.appendChild(s);
+    (function(node){ setTimeout(function(){ node.remove(); }, 600); })(s);
+  }
+}
+function beamFx(r, c, dir){
+  var size = boardEl.clientWidth / COLS;
+  var b = document.createElement("span");
+  b.className = "beam";
+  if (dir === "row"){
+    b.style.left = "0"; b.style.width = "100%";
+    b.style.top = ((r + .5) * size - 5) + "px"; b.style.height = "10px";
+  }else{
+    b.style.top = "0"; b.style.height = "100%";
+    b.style.left = ((c + .5) * size - 5) + "px"; b.style.width = "10px";
+    b.style.background = "linear-gradient(180deg,transparent,#fff,#00c2ff,transparent)";
+  }
+  boardEl.appendChild(b);
+  setTimeout(function(){ b.remove(); }, 380);
+}
+function floatScore(r, c, text, sizePx){
+  var size = boardEl.clientWidth / COLS;
+  var f = document.createElement("span");
+  f.className = "floatscore";
+  f.textContent = text;
+  f.style.left = ((c + .5) * size) + "px";
+  f.style.top = ((r + .5) * size) + "px";
+  f.style.fontSize = (sizePx || 17) + "px";
+  boardEl.appendChild(f);
+  setTimeout(function(){ f.remove(); }, 900);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+function confetti(){
+  var colors = ["#14f195","#00c2ff","#9945ff","#ffb020","#ff4d6d"];
+  for (var i = 0; i < 46; i++){
+    var p = document.createElement("span");
+    p.className = "confetti";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    p.style.animationDelay = (Math.random() * .5) + "s";
+    document.body.appendChild(p);
+    (function(node){ setTimeout(function(){ node.remove(); }, 3800); })(p);
+  }
+}
+
+/* ================= 消除结算 ================= */
+function key(r,c){ return r + "," + c; }
+
+async function resolveBoard(initialClears, swapTarget){
+  var chain = 0;
+  var pending = initialClears || null;   /* Set of "r,c" or null = 按匹配 */
+  while (true){
+    var groups = pending ? [] : findMatches();
+    if (!pending && groups.length === 0) break;
+    chain++;
+
+    var clearSet = {};
+    if (pending){
+      pending.forEach(function(k){ clearSet[k] = true; });
+      pending = null;
+    }else{
+      groups.forEach(function(g){
+        g.cells.forEach(function(cell){ clearSet[key(cell[0], cell[1])] = true; });
+      });
+    }
+
+    /* 特殊宝石生成：四连→光束，五连→新星 */
+    var creations = [];   /* {r,c,special,type} */
+    groups.slice().sort(function(a,b){ return b.len - a.len; }).forEach(function(g){
+      if (g.len < 4) return;
+      var spot = null;
+      if (swapTarget && g.cells.some(function(cell){ return cell[0]===swapTarget[0] && cell[1]===swapTarget[1]; }))
+        spot = swapTarget;
+      else spot = g.cells[Math.floor(g.cells.length / 2)];
+      if (creations.some(function(x){ return x.r===spot[0] && x.c===spot[1]; })) return;
+      creations.push({
+        r: spot[0], c: spot[1],
+        special: g.len >= 5 ? "nova" : (g.dir === "row" ? "col" : "row"),
+        type: g.type
+      });
+      delete clearSet[key(spot[0], spot[1])];
+    });
+    swapTarget = null;
+
+    /* 光束 / 新星被卷入消除时连锁触发 */
+    var queue = Object.keys(clearSet);
+    var triggered = {};
+    while (queue.length){
+      var k = queue.pop();
+      if (triggered[k]) continue;
+      triggered[k] = true;
+      var parts = k.split(","), r = +parts[0], c = +parts[1];
+      var gem = board[r][c];
+      if (!gem || !gem.special) continue;
+      var extra = [];
+      if (gem.special === "row"){ beamFx(r, c, "row"); for (var i=0;i<COLS;i++) extra.push([r,i]); }
+      if (gem.special === "col"){ beamFx(r, c, "col"); for (var j=0;j<ROWS;j++) extra.push([j,c]); }
+      if (gem.special === "nova"){
+        for (var dr=-1;dr<=1;dr++) for (var dc=-1;dc<=1;dc++){
+          var rr=r+dr, cc=c+dc;
+          if (rr>=0&&rr<ROWS&&cc>=0&&cc<COLS) extra.push([rr,cc]);
+        }
+      }
+      extra.forEach(function(cell){
+        var kk = key(cell[0], cell[1]);
+        if (!clearSet[kk] && board[cell[0]][cell[1]]){
+          if (creations.some(function(x){ return x.r===cell[0] && x.c===cell[1]; })) return;
+          clearSet[kk] = true;
+          queue.push(kk);
+        }
+      });
+    }
+
+    /* 计分 */
+    var clearedCells = Object.keys(clearSet).map(function(kk){
+      var p = kk.split(","); return [+p[0], +p[1]];
+    });
+    var gained = clearedCells.length * 60 * chain + creations.length * 300;
+    if (clearedCells.length >= 5) gained += (clearedCells.length - 4) * 40 * chain;
+    state.score += gained;
+    state.total += gained;
+    updateHUD();
+
+    if (chain >= 2) showCombo(chain);
+    if (creations.some(function(x){ return x.special === "nova"; })) sfx.nova();
+    else if (creations.length) sfx.special();
+    else sfx.pop(chain);
+
+    if (clearedCells.length){
+      var mid = clearedCells[Math.floor(clearedCells.length/2)];
+      floatScore(mid[0], mid[1], "+" + fmt(gained), chain >= 2 ? 21 : 16);
+    }
+
+    /* 消除动画 */
+    clearedCells.forEach(function(cell){
+      var gem = board[cell[0]][cell[1]];
+      if (!gem) return;
+      var el = els[gem.id];
+      if (el) el.classList.add("clearing");
+      sparks(cell[0], cell[1], gem.type >= 0 ? GEMS[gem.type].c2 : "#a5f3fc");
+    });
+    creations.forEach(function(cr){
+      var gem = board[cr.r][cr.c];
+      if (!gem) return;
+      gem.special = cr.special;
+      if (cr.special === "nova") gem.type = -1;
+      refreshEl(gem);
+      var el = els[gem.id];
+      if (el){ el.classList.remove("born"); void el.offsetWidth; el.classList.add("born"); }
+      floatScore(cr.r, cr.c, cr.special === "nova" ? "新星！" : "光束！", 15);
+    });
+    await sleep(270);
+
+    clearedCells.forEach(function(cell){
+      var gem = board[cell[0]][cell[1]];
+      if (gem && els[gem.id]){ els[gem.id].remove(); delete els[gem.id]; }
+      board[cell[0]][cell[1]] = null;
+    });
+
+    /* 重力 + 补充 */
+    for (var col = 0; col < COLS; col++){
+      var write = ROWS - 1;
+      for (var row = ROWS - 1; row >= 0; row--){
+        if (board[row][col]){
+          if (write !== row){
+            board[write][col] = board[row][col];
+            board[row][col] = null;
+          }
+          write--;
+        }
+      }
+      var spawnCount = write + 1;
+      for (var s = write; s >= 0; s--){
+        var ng = makeGem(randType());
+        board[s][col] = ng;
+        var el2 = createEl(ng, s - spawnCount, col);   /* 从棋盘上方掉进来 */
+        el2.dataset.r = s;
+      }
+    }
+    /* 下一帧再同步位置，触发掉落动画 */
+    await new Promise(function(res){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); });
+    syncPositions();
+    await sleep(320);
+  }
+  hideCombo();
+  return chain;
+}
+
+function showCombo(chain){
+  var el = $("combo");
+  el.textContent = "🔥 " + chain + " 连锁！分数 ×" + chain;
+  el.classList.add("show");
+}
+function hideCombo(){ $("combo").classList.remove("show"); }
+
+/* ================= 交换 ================= */
+async function trySwap(a, b){
+  if (state.busy || state.over) return;
+  var ga = board[a[0]][a[1]], gb = board[b[0]][b[1]];
+  if (!ga || !gb) return;
+  state.busy = true;
+  clearSelection();
+  sfx.swap();
+  swapCells(a, b);
+  syncPositions();
+  await sleep(300);
+
+  var novaSwap = ga.special === "nova" || gb.special === "nova";
+  if (novaSwap){
+    var novaCell = ga.special === "nova" ? b : a;      /* 交换后新星所在格 */
+    var other = ga.special === "nova" ? gb : ga;
+    state.moves--; updateHUD();
+    var clears = new Set([key(novaCell[0], novaCell[1])]);
+    if (other.special === "nova"){
+      for (var r=0;r<ROWS;r++) for (var c=0;c<COLS;c++) clears.add(key(r,c));
+      toast("双新星！全屏清空！");
+    }else{
+      for (var r2=0;r2<ROWS;r2++) for (var c2=0;c2<COLS;c2++)
+        if (board[r2][c2] && board[r2][c2].type === other.type) clears.add(key(r2,c2));
+      toast("新星爆发：清掉所有" + GEMS[other.type].name + "！");
+    }
+    await resolveBoard(clears, null);
+    await afterMove();
+    state.busy = false;
+    return;
+  }
+
+  if (findMatches().length === 0){
+    sfx.bad();
+    swapCells(a, b);
+    syncPositions();
+    await sleep(300);
+    state.busy = false;
+    return;
+  }
+  state.moves--; updateHUD();
+  await resolveBoard(null, b);
+  await afterMove();
+  state.busy = false;
+}
+
+async function afterMove(){
+  var cfg = levelCfg(state.level);
+  if (state.score >= cfg.target && state.moves <= 0){ endLevel(true); return; }
+  if (state.moves <= 0){ endLevel(state.score >= cfg.target); return; }
+  if (!findMove()){
+    toast("没有可走的步了，自动洗牌 🔀");
+    await sleep(650);
+    shuffleBoard();
+  }
+  updateHUD();
+}
+
+function shuffleBoard(){
+  var gems = [];
+  for (var r=0;r<ROWS;r++) for (var c=0;c<COLS;c++) if (board[r][c]) gems.push(board[r][c]);
+  var guard = 0;
+  do{
+    for (var i=gems.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = gems[i]; gems[i]=gems[j]; gems[j]=t;
+    }
+    var idx = 0;
+    for (var r2=0;r2<ROWS;r2++) for (var c2=0;c2<COLS;c2++) board[r2][c2] = gems[idx++];
+    guard++;
+  }while ((findMatches().length > 0 || !findMove()) && guard < 60);
+  syncPositions();
+}
+
+/* ================= 关卡流程 ================= */
+function starsFor(score, target){
+  if (score >= target * 1.8) return 3;
+  if (score >= target * 1.35) return 2;
+  if (score >= target) return 1;
+  return 0;
+}
+function starHTML(n, total){
+  var s = "";
+  for (var i=0;i<(total||3);i++) s += '<span class="' + (i<n?"lit":"") + '">★</span>';
+  return s;
+}
+function startLevel(n, keepTotal){
+  state.level = n;
+  var cfg = levelCfg(n);
+  state.score = 0;
+  state.moves = cfg.moves;
+  state.over = false;
+  state.savedThisLevel = false;
+  if (!keepTotal) state.total = 0;
+  clearSelection();
+  genBoard();
+  renderAll();
+  updateHUD();
+  renderLevelChips();
+  $("resultOverlay").classList.remove("open");
+}
+function endLevel(won){
+  state.over = true;
+  var cfg = levelCfg(state.level);
+  if (!state.savedThisLevel){
+    state.savedThisLevel = true;
+    saveScore();
+  }
+  if (won){
+    if (state.level >= state.unlocked){
+      state.unlocked = state.level + 1;
+      store(PROG_KEY, { unlocked: state.unlocked, best: bestScore() });
+    }
+    sfx.win(); confetti();
+    $("resultStars").innerHTML = starHTML(starsFor(state.score, cfg.target));
+    $("resultTitle").textContent = "🎉 第 " + state.level + " 关过关！";
+    $("resultMsg").textContent = "得分 " + fmt(state.score) + " / 目标 " + fmt(cfg.target)
+      + "，累计总分 " + fmt(state.total) + "。成绩已记入排行榜。";
+    $("nextBtn").textContent = "下一关（第 " + (state.level+1) + " 关）→";
+    $("nextBtn").style.display = "";
+  }else{
+    sfx.lose();
+    $("resultStars").innerHTML = starHTML(0);
+    $("resultTitle").textContent = "差一点点…";
+    $("resultMsg").textContent = "得分 " + fmt(state.score) + " / 目标 " + fmt(cfg.target)
+      + "，还差 " + fmt(cfg.target - state.score) + " 分。试试先攒光束和新星再引爆。";
+    $("nextBtn").style.display = "none";
+  }
+  renderLevelChips();
+  setTimeout(function(){ $("resultOverlay").classList.add("open"); }, 450);
+}
+function updateHUD(){
+  var cfg = levelCfg(state.level);
+  $("hudLevel").textContent = state.level;
+  $("hudScore").textContent = fmt(state.score);
+  $("hudTarget").textContent = fmt(cfg.target);
+  $("hudMoves").textContent = state.moves;
+  $("hudProgress").style.width = Math.min(100, state.score / cfg.target * 100) + "%";
+  $("hudStars").innerHTML = starHTML(starsFor(state.score, cfg.target));
+  $("movesStat").classList.toggle("warn", state.moves <= 5 && !state.over);
+  $("totalScore").textContent = fmt(state.total);
+  $("bestScore").textContent = fmt(Math.max(bestScore(), state.total));
+}
+function renderLevelChips(){
+  var wrap = $("levelChips");
+  wrap.innerHTML = "";
+  var maxShow = Math.max(10, state.unlocked);
+  for (var i = 1; i <= maxShow; i++){
+    (function(n){
+      var b = document.createElement("button");
+      b.className = "chip" + (n === state.level ? " cur" : "") + (n > state.unlocked ? " locked" : "");
+      b.textContent = n > state.unlocked ? "🔒 " + n : n;
+      b.disabled = n > state.unlocked;
+      b.setAttribute("aria-label", "第 " + n + " 关" + (n > state.unlocked ? "（未解锁）" : ""));
+      b.addEventListener("click", function(){
+        if (state.busy) return;
+        startLevel(n, false);
+        toast("第 " + n + " 关，目标 " + fmt(levelCfg(n).target) + " 分");
+      });
+      wrap.appendChild(b);
+    })(i);
+  }
+}
+
+/* ================= 排行榜 ================= */
+var wallet = { address:null, name:null, balance:null, watchOnly:false };
+function identity(){
+  return wallet.address ? shortAddr(wallet.address) : "游客";
+}
+function shortAddr(a){ return a.length > 10 ? a.slice(0,4) + "…" + a.slice(-4) : a; }
+function loadLB(){ return store(LB_KEY) || []; }
+function bestScore(){
+  var lb = loadLB();
+  return lb.length ? Math.max.apply(null, lb.map(function(e){ return e.score; })) : 0;
+}
+function saveScore(){
+  var lb = loadLB();
+  var who = identity();
+  var entry = { who: who, address: wallet.address || null, score: state.total,
+                level: state.level, date: new Date().toISOString().slice(0,10) };
+  var existing = -1;
+  for (var i=0;i<lb.length;i++) if (lb[i].who === who) existing = i;
+  if (existing >= 0){
+    if (entry.score > lb[existing].score) lb[existing] = entry;
+  }else lb.push(entry);
+  lb.sort(function(a,b){ return b.score - a.score; });
+  lb = lb.slice(0, 10);
+  store(LB_KEY, lb);
+  var prog = store(PROG_KEY) || {};
+  prog.best = Math.max(prog.best || 0, state.total);
+  prog.unlocked = state.unlocked;
+  store(PROG_KEY, prog);
+  renderLB();
+}
+function renderLB(){
+  var lb = loadLB();
+  var ol = $("leaderboard");
+  ol.innerHTML = "";
+  $("lbEmpty").style.display = lb.length ? "none" : "";
+  lb.forEach(function(e, i){
+    var li = document.createElement("li");
+    if (e.who === identity()) li.className = "me";
+    var medal = i===0 ? "🥇" : i===1 ? "🥈" : i===2 ? "🥉" : (i+1);
+    li.innerHTML = '<span class="rank">' + medal + '</span>'
+      + '<span class="who"></span><span class="pts">' + fmt(e.score) + '</span>';
+    var who = li.querySelector(".who");
+    who.textContent = e.who;
+    var small = document.createElement("small");
+    small.textContent = "打到第 " + e.level + " 关 · " + e.date;
+    who.appendChild(small);
+    ol.appendChild(li);
+  });
+}
+
+/* ================= 输入 ================= */
+function clearSelection(){
+  state.selected = null;
+  boardEl.querySelectorAll(".tile.selected").forEach(function(el){ el.classList.remove("selected"); });
+}
+function selectCell(r, c){
+  clearSelection();
+  state.selected = [r, c];
+  var gem = board[r][c];
+  if (gem && els[gem.id]) els[gem.id].classList.add("selected");
+}
+var pointerStart = null, lastSwipeAt = 0;
+boardEl.addEventListener("pointerdown", function(e){
+  var tile = e.target.closest(".tile");
+  if (!tile || state.busy || state.over) return;
+  pointerStart = { x:e.clientX, y:e.clientY, r:+tile.dataset.r, c:+tile.dataset.c };
+});
+boardEl.addEventListener("pointermove", function(e){
+  if (!pointerStart || state.busy || state.over) return;
+  var dx = e.clientX - pointerStart.x, dy = e.clientY - pointerStart.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  var r = pointerStart.r, c = pointerStart.c;
+  var r2 = r, c2 = c;
+  if (Math.abs(dx) > Math.abs(dy)) c2 = c + (dx > 0 ? 1 : -1);
+  else r2 = r + (dy > 0 ? 1 : -1);
+  pointerStart = null;
+  lastSwipeAt = Date.now();
+  if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) return;
+  trySwap([r,c],[r2,c2]);
+});
+boardEl.addEventListener("pointerup", function(e){
+  if (!pointerStart) return;
+  var r = pointerStart.r, c = pointerStart.c;
+  pointerStart = null;
+  if (Date.now() - lastSwipeAt < 250 || state.busy || state.over) return;
+  if (state.selected){
+    var sr = state.selected[0], sc = state.selected[1];
+    if (sr === r && sc === c){ clearSelection(); return; }
+    if (Math.abs(sr-r) + Math.abs(sc-c) === 1){ trySwap([sr,sc],[r,c]); return; }
+  }
+  selectCell(r, c);
+  tone(700,.06,"sine",.05);
+});
+boardEl.addEventListener("pointercancel", function(){ pointerStart = null; });
+
+$("hintBtn").addEventListener("click", function(){
+  if (state.busy || state.over) return;
+  var move = findMove();
+  if (!move){ toast("没有可走的步，洗牌吧"); return; }
+  move.forEach(function(cell){
+    var gem = board[cell[0]][cell[1]];
+    if (gem && els[gem.id]){
+      els[gem.id].classList.add("hint");
+      setTimeout(function(){ if (els[gem.id]) els[gem.id].classList.remove("hint"); }, 1700);
+    }
+  });
+  tone(980,.1,"sine",.07);
+});
+$("shuffleBtn").addEventListener("click", function(){
+  if (state.busy || state.over) return;
+  if (state.moves <= 1){ toast("步数不够洗牌了"); return; }
+  state.moves--; updateHUD();
+  shuffleBoard();
+  toast("已洗牌（-1 步）");
+});
+$("restartBtn").addEventListener("click", function(){
+  if (state.busy) return;
+  startLevel(state.level, false);
+  toast("第 " + state.level + " 关重开");
+});
+$("nextBtn").addEventListener("click", function(){ startLevel(state.level + 1, true); });
+$("replayBtn").addEventListener("click", function(){ startLevel(state.level, false); });
+$("soundBtn").addEventListener("click", function(){
+  state.sound = !state.sound;
+  this.textContent = state.sound ? "🔊" : "🔇";
+  this.setAttribute("aria-label", state.sound ? "关闭音效" : "开启音效");
+  if (state.sound) tone(880,.1,"sine",.08);
+});
+
+/* ================= 钱包连接 =================
+   Seeker / Seed Vault：通过 Wallet Standard 发现钱包
+   （webshell 打包时由 Mobile Wallet Adapter 注册）；
+   桌面：Phantom / Solflare 注入对象。只读地址与余额。 */
+var wsWallets = [];
+try{
+  window.addEventListener("wallet-standard:register-wallet", function(e){
+    try{ e.detail({ register: function(){ for (var i=0;i<arguments.length;i++) wsWallets.push(arguments[i]); } }); }catch(err){}
+  });
+  window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", {
+    detail: { register: function(){ for (var i=0;i<arguments.length;i++) wsWallets.push(arguments[i]); } }
+  }));
+}catch(e){}
+
+function injectedProvider(){
+  if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom)
+    return { name:"Phantom", provider:window.phantom.solana };
+  if (window.solflare && window.solflare.isSolflare)
+    return { name:"Solflare", provider:window.solflare };
+  if (window.solana && window.solana.isPhantom)
+    return { name:"Phantom", provider:window.solana };
+  return null;
+}
+async function connectWalletStandard(){
+  /* 给钱包一点时间注册 */
+  await sleep(250);
+  var candidates = wsWallets.filter(function(w){
+    return w && w.features && w.features["standard:connect"] &&
+      (!w.chains || w.chains.some(function(ch){ return String(ch).indexOf("solana") === 0; }));
+  });
+  if (!candidates.length) return null;
+  candidates.sort(function(a,b){
+    var rank = function(w){
+      var n = (w.name || "").toLowerCase();
+      if (n.indexOf("seed") >= 0 || n.indexOf("vault") >= 0) return 0;
+      if (n.indexOf("phantom") >= 0) return 1;
+      if (n.indexOf("solflare") >= 0) return 2;
+      return 3;
+    };
+    return rank(a) - rank(b);
+  });
+  var w = candidates[0];
+  var result = await w.features["standard:connect"].connect();
+  var accounts = (result && result.accounts) || w.accounts || [];
+  if (!accounts.length || !accounts[0].address) throw new Error("钱包没有返回地址");
+  return { name: w.name || "Solana 钱包", address: accounts[0].address };
+}
+async function fetchBalance(address){
+  var res = await fetch("https://api.mainnet-beta.solana.com", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ jsonrpc:"2.0", id:1, method:"getBalance", params:[address] })
+  });
+  var data = await res.json();
+  if (data.error) throw new Error(data.error.message || "RPC 错误");
+  return data.result.value / 1e9;
+}
+function setWallet(address, name, watchOnly){
+  wallet.address = address;
+  wallet.name = name;
+  wallet.watchOnly = !!watchOnly;
+  wallet.balance = null;
+  $("walletDot").classList.add("on");
+  $("walletName").textContent = shortAddr(address) + (watchOnly ? "（只读）" : "");
+  $("walletSub").textContent = name + " · 正在读取余额…";
+  $("walletBtn").textContent = "断开";
+  renderLB();
+  fetchBalance(address).then(function(sol){
+    wallet.balance = sol;
+    $("walletSub").textContent = name + " · 余额 " + sol.toFixed(4) + " SOL";
+  }).catch(function(){
+    $("walletSub").textContent = name + " · 余额读取失败（网络或 RPC 限流）";
+  });
+}
+function clearWallet(){
+  wallet = { address:null, name:null, balance:null, watchOnly:false };
+  $("walletDot").classList.remove("on");
+  $("walletName").textContent = "未连接钱包";
+  $("walletSub").textContent = "分数记在钱包名下 · 只读不转账";
+  $("walletBtn").textContent = "连接 SOL 钱包";
+  renderLB();
+}
+$("walletBtn").addEventListener("click", function(){
+  if (wallet.address){ clearWallet(); toast("已断开钱包"); return; }
+  $("walletMsg").textContent = "在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。";
+  $("walletOverlay").classList.add("open");
+});
+$("walletClose").addEventListener("click", function(){
+  $("walletOverlay").classList.remove("open");
+});
+$("walletOverlay").addEventListener("click", function(e){
+  if (e.target === this) this.classList.remove("open");
+});
+$("connectBtn").addEventListener("click", async function(){
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = "正在唤起钱包…";
+  try{
+    var viaStandard = null;
+    try{ viaStandard = await connectWalletStandard(); }catch(e){ viaStandard = null; }
+    if (viaStandard){
+      setWallet(viaStandard.address, viaStandard.name, false);
+      $("walletOverlay").classList.remove("open");
+      toast("钱包已连接：" + shortAddr(viaStandard.address));
+      return;
+    }
+    var inj = injectedProvider();
+    if (inj){
+      var resp = await inj.provider.connect();
+      var addr = (resp && resp.publicKey && resp.publicKey.toString()) ||
+                 (inj.provider.publicKey && inj.provider.publicKey.toString());
+      if (!addr) throw new Error("钱包没有返回地址");
+      setWallet(addr, inj.name, false);
+      $("walletOverlay").classList.remove("open");
+      toast("钱包已连接：" + shortAddr(addr));
+      return;
+    }
+    $("walletMsg").textContent = "没检测到钱包。在 Seeker 上请用 webshell 打包版打开（会唤起 Seed Vault）；桌面请先安装 Phantom / Solflare 扩展。你也可以粘贴地址只读查看，或先以游客身份玩，分数照样上榜。";
+  }catch(err){
+    $("walletMsg").textContent = "连接失败：" + (err && err.message ? err.message : "用户取消或钱包拒绝") + "。可以重试，或粘贴地址只读查看。";
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "连接钱包";
+  }
+});
+$("watchBtn").addEventListener("click", function(){
+  var addr = $("addrInput").value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)){
+    $("walletMsg").textContent = "这个地址格式不对，Solana 地址是 32–44 位 Base58 字符，再检查一下。";
+    return;
+  }
+  setWallet(addr, "只读地址", true);
+  $("walletOverlay").classList.remove("open");
+  toast("已按地址记分：" + shortAddr(addr));
+});
+
+/* ================= 初始化 ================= */
+(function init(){
+  var cells = $("cells");
+  for (var i=0;i<64;i++){
+    var cellEl = document.createElement("i");
+    if ((Math.floor(i/8) + i%8) % 2 === 1) cellEl.className = "alt";
+    cells.appendChild(cellEl);
+  }
+  document.querySelectorAll("[data-mini]").forEach(function(el){
+    var kind = el.getAttribute("data-mini");
+    el.innerHTML = kind === "nova" ? gemSVG(-1,"nova")
+      : kind === "line" ? gemSVG(1,"row") : gemSVG(0,null);
+  });
+  var prog = store(PROG_KEY) || {};
+  state.unlocked = Math.max(1, prog.unlocked || 1);
+  renderLB();
+  startLevel(1, false);
+})();
+</script>
+</body>
+</html>
