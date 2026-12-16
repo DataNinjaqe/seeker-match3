@@ -288,6 +288,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
+<script src="mwa-register.js"></script>
 <script>
 "use strict";
 /* ================= 基础 ================= */
@@ -1052,7 +1053,7 @@ async function connectWalletStandard(){
   candidates.sort(function(a,b){
     var rank = function(w){
       var n = (w.name || "").toLowerCase();
-      if (n.indexOf("seed") >= 0 || n.indexOf("vault") >= 0) return 0;
+      if (n.indexOf("seed") >= 0 || n.indexOf("vault") >= 0 || n.indexOf("mobile wallet adapter") >= 0) return 0;
       if (n.indexOf("phantom") >= 0) return 1;
       if (n.indexOf("solflare") >= 0) return 2;
       return 3;
