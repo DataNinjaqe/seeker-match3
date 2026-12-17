@@ -1,7 +1,7 @@
 {
-  "name": "Seeker 消消乐",
-  "short_name": "Seeker消消乐",
-  "description": "竖屏消消乐，连接 SOL 钱包记分排行，为 Solana Seeker 手机开发。",
+  "name": "Seeker Match 3",
+  "short_name": "Seeker Match 3",
+  "description": "Seeker Match 3 竖屏三消游戏，连接 SOL 钱包记分排行，为 Solana Seeker 手机开发。",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
