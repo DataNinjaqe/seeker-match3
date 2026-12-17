@@ -40,8 +40,8 @@
   button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
   .wrap{max-width:1020px;margin:0 auto;padding:14px 14px 28px}
 
-  /* ---------- wallet bar ---------- */
-  .walletbar{
+  /* ---------- player bar ---------- */
+  .playerbar{
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;
     background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
     padding:10px 12px;box-shadow:var(--shadow);
@@ -49,9 +49,9 @@
   .solmark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
     background:linear-gradient(135deg,#14f195,#00c2ff 55%,#9945ff)}
   .solmark svg{width:22px;height:22px}
-  .walletinfo{flex:1 1 150px;min-width:0}
-  .walletinfo .wname{font-weight:800;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .walletinfo .wsub{font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .playerinfo{flex:1 1 150px;min-width:0}
+  .playerinfo .wname{font-weight:800;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .playerinfo .wsub{font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5b6b8c;margin-right:6px;vertical-align:1px}
   .dot.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
   .btn{
@@ -190,17 +190,17 @@
 <body>
 <div class="wrap">
 
-  <!-- 钱包栏 -->
-  <div class="walletbar">
+  <!-- Player bar: local nickname only, no accounts -->
+  <div class="playerbar">
     <div class="solmark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 9l-8 12.5L4 9l8-6.5Z" fill="#04241a"/><path d="M4 9h16M12 2.5 8.5 9l3.5 12.5L15.5 9 12 2.5Z" stroke="#bff5df" stroke-width="1.4" fill="none"/></svg>
     </div>
-    <div class="walletinfo">
-      <div class="wname"><span class="dot" id="walletDot"></span><span id="walletName">未连接钱包</span></div>
-      <div class="wsub" id="walletSub">分数记在钱包名下 · 只读不转账</div>
+    <div class="playerinfo">
+      <div class="wname"><span id="playerName">Player</span></div>
+      <div class="wsub" id="playerSub">Scores are saved on this device</div>
     </div>
-    <button class="iconbtn" id="soundBtn" aria-label="音效开关" title="音效开关">🔊</button>
-    <button class="btn btn-primary" id="walletBtn">连接 SOL 钱包</button>
+    <button class="iconbtn" id="soundBtn" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+    <button class="btn btn-primary" id="nicknameBtn">Set nickname</button>
   </div>
 
   <div class="layout">
@@ -240,7 +240,7 @@
     <aside class="side">
       <section class="card">
         <h2>🏆 排行榜</h2>
-        <p class="sub">按钱包地址记录本机最高分。连接钱包后，你的成绩会挂在地址名下。</p>
+        <p class="sub">Your best scores on this device, saved under your local nickname.</p>
         <ol class="lb" id="leaderboard"></ol>
         <div class="empty" id="lbEmpty">还没有成绩<br>打完一关就会上榜</div>
       </section>
@@ -257,18 +257,17 @@
   </div>
 </div>
 
-<!-- 钱包弹窗 -->
-<div class="overlay" id="walletOverlay" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+<!-- Nickname dialog (local only) -->
+<div class="overlay" id="nicknameOverlay" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle">
   <div class="sheet">
-    <h2 id="walletTitle">连接 SOL 钱包</h2>
-    <p id="walletMsg">在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。</p>
+    <h2 id="nicknameTitle">Set nickname</h2>
+    <p id="nicknameMsg">Your nickname is stored only on this device and labels your local leaderboard scores. No account is created.</p>
     <div class="actions">
-      <button class="btn btn-primary" id="connectBtn">连接钱包</button>
       <div class="addrrow">
-        <input id="addrInput" placeholder="或粘贴钱包地址，只读查看" autocomplete="off" spellcheck="false" aria-label="钱包地址">
-        <button class="btn btn-ghost" id="watchBtn">查看</button>
+        <input id="nicknameInput" maxlength="24" placeholder="Nickname" autocomplete="off" spellcheck="false" aria-label="Nickname">
+        <button class="btn btn-primary" id="nicknameSave">Save</button>
       </div>
-      <button class="btn btn-ghost" id="walletClose">先以游客身份玩</button>
+      <button class="btn btn-ghost" id="nicknameClose">Cancel</button>
     </div>
   </div>
 </div>
@@ -288,7 +287,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mwa-register.js"></script>
 <script>
 "use strict";
 /* Language: Chinese UI for zh locales, English otherwise (matches en-US store listing) */
@@ -895,11 +893,16 @@ function renderLevelChips(){
 }
 
 /* ================= 排行榜 ================= */
-var wallet = { address:null, name:null, balance:null, watchOnly:false };
+var NICK_KEY = "seeker-match3-nickname-v1";
 function identity(){
-  return wallet.address ? shortAddr(wallet.address) : T("游客","Guest");
+  var n = store(NICK_KEY);
+  return (typeof n === "string" && n.trim()) ? n.trim().slice(0,24) : T("玩家","Player");
 }
-function shortAddr(a){ return a.length > 10 ? a.slice(0,4) + "…" + a.slice(-4) : a; }
+function refreshPlayerBar(){
+  $("playerName").textContent = identity();
+  $("playerSub").textContent = T("成绩只保存在本机","Scores are saved on this device");
+  $("nicknameBtn").textContent = T("设置昵称","Set nickname");
+}
 function loadLB(){ return store(LB_KEY) || []; }
 function bestScore(){
   var lb = loadLB();
@@ -908,7 +911,7 @@ function bestScore(){
 function saveScore(){
   var lb = loadLB();
   var who = identity();
-  var entry = { who: who, address: wallet.address || null, score: state.total,
+  var entry = { who: who, score: state.total,
                 level: state.level, date: new Date().toISOString().slice(0,10) };
   var existing = -1;
   for (var i=0;i<lb.length;i++) if (lb[i].who === who) existing = i;
@@ -918,6 +921,7 @@ function saveScore(){
   lb.sort(function(a,b){ return b.score - a.score; });
   lb = lb.slice(0, 10);
   store(LB_KEY, lb);
+  refreshPlayerBar();
   var prog = store(PROG_KEY) || {};
   prog.best = Math.max(prog.best || 0, state.total);
   prog.unlocked = state.unlocked;
@@ -1023,148 +1027,27 @@ $("soundBtn").addEventListener("click", function(){
   if (state.sound) tone(880,.1,"sine",.08);
 });
 
-/* ================= 钱包连接 =================
-   Seeker / Seed Vault：通过 Wallet Standard 发现钱包
-   （webshell 打包时由 Mobile Wallet Adapter 注册）；
-   桌面：Phantom / Solflare 注入对象。只读地址与余额。 */
-var wsWallets = [];
-try{
-  window.addEventListener("wallet-standard:register-wallet", function(e){
-    try{ e.detail({ register: function(){ for (var i=0;i<arguments.length;i++) wsWallets.push(arguments[i]); } }); }catch(err){}
-  });
-  window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", {
-    detail: { register: function(){ for (var i=0;i<arguments.length;i++) wsWallets.push(arguments[i]); } }
-  }));
-}catch(e){}
-
-function injectedProvider(){
-  if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom)
-    return { name:"Phantom", provider:window.phantom.solana };
-  if (window.solflare && window.solflare.isSolflare)
-    return { name:"Solflare", provider:window.solflare };
-  if (window.solana && window.solana.isPhantom)
-    return { name:"Phantom", provider:window.solana };
-  return null;
-}
-async function connectWalletStandard(){
-  /* 给钱包一点时间注册 */
-  await sleep(250);
-  var candidates = wsWallets.filter(function(w){
-    return w && w.features && w.features["standard:connect"] &&
-      (!w.chains || w.chains.some(function(ch){ return String(ch).indexOf("solana") === 0; }));
-  });
-  if (!candidates.length) return null;
-  candidates.sort(function(a,b){
-    var rank = function(w){
-      var n = (w.name || "").toLowerCase();
-      if (n.indexOf("seed") >= 0 || n.indexOf("vault") >= 0 || n.indexOf("mobile wallet adapter") >= 0) return 0;
-      if (n.indexOf("phantom") >= 0) return 1;
-      if (n.indexOf("solflare") >= 0) return 2;
-      return 3;
-    };
-    return rank(a) - rank(b);
-  });
-  var w = candidates[0];
-  var result = await w.features["standard:connect"].connect();
-  var accounts = (result && result.accounts) || w.accounts || [];
-  if (!accounts.length || !accounts[0].address) throw new Error(T("钱包没有返回地址","Wallet returned no address"));
-  return { name: w.name || T("Solana 钱包","Solana wallet"), address: accounts[0].address };
-}
-async function fetchBalance(address){
-  var res = await fetch("https://api.mainnet-beta.solana.com", {
-    method:"POST",
-    headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ jsonrpc:"2.0", id:1, method:"getBalance", params:[address] })
-  });
-  var data = await res.json();
-  if (data.error) throw new Error(data.error.message || T("RPC 错误","RPC error"));
-  return data.result.value / 1e9;
-}
-function setWallet(address, name, watchOnly){
-  wallet.address = address;
-  wallet.name = name;
-  wallet.watchOnly = !!watchOnly;
-  wallet.balance = null;
-  $("walletDot").classList.add("on");
-  $("walletName").textContent = shortAddr(address) + (watchOnly ? T("（只读）"," (read-only)") : "");
-  $("walletSub").textContent = name + T(" · 正在读取余额…"," · Loading balance…");
-  $("walletBtn").textContent = T("断开","Disconnect");
-  renderLB();
-  fetchBalance(address).then(function(sol){
-    wallet.balance = sol;
-    $("walletSub").textContent = name + T(" · 余额 "," · Balance ") + sol.toFixed(4) + " SOL";
-  }).catch(function(){
-    $("walletSub").textContent = name + T(" · 余额读取失败（网络或 RPC 限流）"," · Balance unavailable (network or RPC limit)");
-  });
-}
-function clearWallet(){
-  wallet = { address:null, name:null, balance:null, watchOnly:false };
-  $("walletDot").classList.remove("on");
-  $("walletName").textContent = T("未连接钱包","No wallet connected");
-  $("walletSub").textContent = T("分数记在钱包名下 · 只读不转账","Scores saved under your wallet · read-only, no transfers");
-  $("walletBtn").textContent = T("连接 SOL 钱包","Connect SOL wallet");
-  renderLB();
-}
-$("walletBtn").addEventListener("click", function(){
-  if (wallet.address){ clearWallet(); toast(T("已断开钱包","Wallet disconnected")); return; }
-  $("walletMsg").textContent = T("在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。","On Solana Seeker this opens Seed Vault to authorize; on desktop it connects Phantom / Solflare. It only reads your address and balance. No private key needed, and it never transfers funds.");
-  $("walletOverlay").classList.add("open");
+/* ================= Nickname (local only) ================= */
+$("nicknameBtn").addEventListener("click", function(){
+  $("nicknameInput").value = identity() === T("玩家","Player") ? "" : identity();
+  $("nicknameOverlay").classList.add("open");
+  setTimeout(function(){ $("nicknameInput").focus(); }, 50);
 });
-$("walletClose").addEventListener("click", function(){
-  $("walletOverlay").classList.remove("open");
-});
-$("walletOverlay").addEventListener("click", function(e){
-  if (e.target === this) this.classList.remove("open");
-});
-$("connectBtn").addEventListener("click", async function(){
-  var btn = this;
-  btn.disabled = true;
-  btn.textContent = T("正在唤起钱包…","Opening wallet…");
-  try{
-    var viaStandard = null;
-    try{ viaStandard = await connectWalletStandard(); }catch(e){ viaStandard = null; }
-    if (viaStandard){
-      setWallet(viaStandard.address, viaStandard.name, false);
-      $("walletOverlay").classList.remove("open");
-      toast(T("钱包已连接：","Wallet connected: ") + shortAddr(viaStandard.address));
-      return;
-    }
-    var inj = injectedProvider();
-    if (inj){
-      var resp = await inj.provider.connect();
-      var addr = (resp && resp.publicKey && resp.publicKey.toString()) ||
-                 (inj.provider.publicKey && inj.provider.publicKey.toString());
-      if (!addr) throw new Error(T("钱包没有返回地址","Wallet returned no address"));
-      setWallet(addr, inj.name, false);
-      $("walletOverlay").classList.remove("open");
-      toast(T("钱包已连接：","Wallet connected: ") + shortAddr(addr));
-      return;
-    }
-    $("walletMsg").textContent = T("没检测到钱包。在 Seeker 上请用 webshell 打包版打开（会唤起 Seed Vault）；桌面请先安装 Phantom / Solflare 扩展。你也可以粘贴地址只读查看，或先以游客身份玩，分数照样上榜。","No wallet detected. On Seeker, open the packaged app (it opens Seed Vault); on desktop, install the Phantom / Solflare extension first. You can also paste an address for read-only viewing, or play as a guest — your score still counts.");
-  }catch(err){
-    $("walletMsg").textContent = T("连接失败：","Connection failed: ") + (err && err.message ? err.message : T("用户取消或钱包拒绝","cancelled or rejected by wallet")) + T("。可以重试，或粘贴地址只读查看。",". Try again, or paste an address for read-only viewing.");
-  }finally{
-    btn.disabled = false;
-    btn.textContent = T("连接钱包","Connect wallet");
-  }
-});
-$("watchBtn").addEventListener("click", function(){
-  var addr = $("addrInput").value.trim();
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)){
-    $("walletMsg").textContent = T("这个地址格式不对，Solana 地址是 32–44 位 Base58 字符，再检查一下。","That address looks wrong. A Solana address is 32-44 Base58 characters. Please check it.");
-    return;
-  }
-  setWallet(addr, T("只读地址","Read-only address"), true);
-  $("walletOverlay").classList.remove("open");
-  toast(T("已按地址记分：","Scoring under address: ") + shortAddr(addr));
-});
+$("nicknameClose").addEventListener("click", function(){ $("nicknameOverlay").classList.remove("open"); });
+$("nicknameOverlay").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("open"); });
+function saveNickname(){
+  var n = $("nicknameInput").value.trim().slice(0,24);
+  store(NICK_KEY, n || T("玩家","Player"));
+  refreshPlayerBar(); renderLB();
+  $("nicknameOverlay").classList.remove("open");
+  toast(T("昵称已保存","Nickname saved"));
+}
+$("nicknameSave").addEventListener("click", saveNickname);
+$("nicknameInput").addEventListener("keydown", function(e){ if (e.key === "Enter") saveNickname(); });
 
 /* ================= 初始化 ================= */
 (function init(){
   if (LANG === "en"){
-    $("walletName").textContent = "No wallet connected";
-    $("walletSub").textContent = "Scores saved under your wallet · read-only, no transfers";
-    $("walletBtn").textContent = "Connect SOL wallet";
     $("soundBtn").setAttribute("aria-label","Toggle sound"); $("soundBtn").title = "Toggle sound";
     var labels = document.querySelectorAll(".hud .label");
     if (labels[0]) labels[0].textContent = "Level";
@@ -1180,19 +1063,12 @@ $("watchBtn").addEventListener("click", function(){
     if (rows[2]) rows[2].textContent = "Swipe, or tap one gem then an adjacent gem, to swap. Longer chains score more per gem. Reach the target score before you run out of moves.";
     var cards = document.querySelectorAll(".side .card");
     if (cards[0]){ cards[0].querySelector("h2").textContent = "🏆 Leaderboard";
-      cards[0].querySelector(".sub").textContent = "Your best scores on this device, recorded under your wallet address once connected.";
+      cards[0].querySelector(".sub").textContent = "Your best scores on this device, saved under your local nickname.";
       $("lbEmpty").innerHTML = "No scores yet<br>Finish a level to get on the board"; }
     if (cards[1]){ cards[1].querySelector("h2").textContent = "Levels";
       cards[1].querySelector(".sub").textContent = "Clear a level to unlock the next. Later levels add gem colors and raise the target."; }
     if (cards[2]){ cards[2].querySelector("h2").textContent = "Total score";
       cards[2].querySelector(".sub").innerHTML = 'This run <b id="totalScore" style="color:var(--ink)">0</b> · Best <b id="bestScore" style="color:var(--ink)">0</b>'; }
-    $("walletTitle").textContent = "Connect SOL wallet";
-    $("walletMsg").textContent = "On Solana Seeker this opens Seed Vault to authorize; on desktop it connects Phantom / Solflare. It only reads your address and balance. No private key needed, and it never transfers funds.";
-    $("connectBtn").textContent = "Connect wallet";
-    $("addrInput").placeholder = "Or paste a wallet address (read-only)";
-    $("addrInput").setAttribute("aria-label","Wallet address");
-    $("watchBtn").textContent = "View";
-    $("walletClose").textContent = "Play as guest";
     $("resultTitle").textContent = "Level cleared!";
     $("nextBtn").textContent = "Next level →";
     $("replayBtn").textContent = "Replay this level";
@@ -1208,6 +1084,7 @@ $("watchBtn").addEventListener("click", function(){
     el.innerHTML = kind === "nova" ? gemSVG(-1,"nova")
       : kind === "line" ? gemSVG(1,"row") : gemSVG(0,null);
   });
+  refreshPlayerBar();
   var prog = store(PROG_KEY) || {};
   state.unlocked = Math.max(1, prog.unlocked || 1);
   renderLB();

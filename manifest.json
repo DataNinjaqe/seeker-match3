@@ -1,7 +1,7 @@
 {
   "name": "Seeker Match 3",
   "short_name": "Seeker Match 3",
-  "description": "Seeker Match 3: a portrait match-3 puzzle game for Solana Seeker. Connect your SOL wallet read-only and put your score on the board.",
+  "description": "Seeker Match 3: a portrait match-3 puzzle game for Solana Seeker. Play offline and put your score on the local leaderboard.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
