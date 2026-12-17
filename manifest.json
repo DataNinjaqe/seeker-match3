@@ -1,8 +1,8 @@
 {
   "name": "Seeker Match 3",
   "short_name": "Seeker Match 3",
-  "description": "Seeker Match 3 竖屏三消游戏，连接 SOL 钱包记分排行，为 Solana Seeker 手机开发。",
-  "lang": "zh-CN",
+  "description": "Seeker Match 3: a portrait match-3 puzzle game for Solana Seeker. Connect your SOL wallet read-only and put your score on the board.",
+  "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,7 +10,17 @@
   "background_color": "#0a0e17",
   "theme_color": "#0a0e17",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

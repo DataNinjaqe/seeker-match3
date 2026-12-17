@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -291,6 +291,10 @@
 <script src="mwa-register.js"></script>
 <script>
 "use strict";
+/* Language: Chinese UI for zh locales, English otherwise (matches en-US store listing) */
+var LANG = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+function T(zh, en){ return LANG === "zh" ? zh : en; }
 /* ================= 基础 ================= */
 var ROWS = 8, COLS = 8;
 var $ = function(id){ return document.getElementById(id); };
@@ -300,12 +304,12 @@ var fmt = function(n){ return n.toLocaleString("zh-CN"); };
 
 /* 宝石定义：颜色 + 形状 */
 var GEMS = [
-  { name:"红宝石", c1:"#ff8fa3", c2:"#e11d48", shape:"hex" },
-  { name:"蓝宝石", c1:"#7dd3fc", c2:"#2563eb", shape:"diamond" },
-  { name:"翡翠",   c1:"#6ee7b7", c2:"#059669", shape:"circle" },
-  { name:"黄水晶", c1:"#fde68a", c2:"#f59e0b", shape:"triangle" },
-  { name:"紫水晶", c1:"#d8b4fe", c2:"#9333ea", shape:"pentagon" },
-  { name:"青玉",   c1:"#67e8f9", c2:"#0891b2", shape:"drop" }
+  { name:T("红宝石","Ruby"), c1:"#ff8fa3", c2:"#e11d48", shape:"hex" },
+  { name:T("蓝宝石","Sapphire"), c1:"#7dd3fc", c2:"#2563eb", shape:"diamond" },
+  { name:T("翡翠","Emerald"),   c1:"#6ee7b7", c2:"#059669", shape:"circle" },
+  { name:T("黄水晶","Citrine"), c1:"#fde68a", c2:"#f59e0b", shape:"triangle" },
+  { name:T("紫水晶","Amethyst"), c1:"#d8b4fe", c2:"#9333ea", shape:"pentagon" },
+  { name:T("青玉","Aquamarine"),   c1:"#67e8f9", c2:"#0891b2", shape:"drop" }
 ];
 function gemSVG(type, special){
   if (special === "nova"){
@@ -428,7 +432,7 @@ function createEl(gem, r, c){
   el.innerHTML = '<span class="gem">' + gemSVG(gem.type, gem.special) + '</span>';
   el.dataset.r = r; el.dataset.c = c;
   el.style.transform = "translate(" + c*100 + "%," + r*100 + "%)";
-  el.setAttribute("aria-label", gem.special === "nova" ? "新星宝石" : GEMS[gem.type].name);
+  el.setAttribute("aria-label", gem.special === "nova" ? T("新星宝石","Nova gem") : GEMS[gem.type].name);
   boardEl.appendChild(el);
   els[gem.id] = el;
   return el;
@@ -437,7 +441,7 @@ function refreshEl(gem){
   var el = els[gem.id]; if (!el) return;
   el.innerHTML = '<span class="gem">' + gemSVG(gem.type, gem.special) + '</span>';
   el.setAttribute("aria-label", gem.special === "nova" ? "新星宝石" :
-    GEMS[gem.type].name + (gem.special ? "光束宝石" : ""));
+    GEMS[gem.type].name + (gem.special ? T("光束宝石"," beam gem") : ""));
 }
 function syncPositions(){
   for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
@@ -680,7 +684,7 @@ async function resolveBoard(initialClears, swapTarget){
       refreshEl(gem);
       var el = els[gem.id];
       if (el){ el.classList.remove("born"); void el.offsetWidth; el.classList.add("born"); }
-      floatScore(cr.r, cr.c, cr.special === "nova" ? "新星！" : "光束！", 15);
+      floatScore(cr.r, cr.c, cr.special === "nova" ? T("新星！","Nova!") : T("光束！","Beam!"), 15);
     });
     await sleep(270);
 
@@ -721,7 +725,7 @@ async function resolveBoard(initialClears, swapTarget){
 
 function showCombo(chain){
   var el = $("combo");
-  el.textContent = "🔥 " + chain + " 连锁！分数 ×" + chain;
+  el.textContent = "🔥 " + chain + T(" 连锁！分数 ×"," chain! Score x") + chain;
   el.classList.add("show");
 }
 function hideCombo(){ $("combo").classList.remove("show"); }
@@ -746,11 +750,11 @@ async function trySwap(a, b){
     var clears = new Set([key(novaCell[0], novaCell[1])]);
     if (other.special === "nova"){
       for (var r=0;r<ROWS;r++) for (var c=0;c<COLS;c++) clears.add(key(r,c));
-      toast("双新星！全屏清空！");
+      toast(T("双新星！全屏清空！","Double nova! Board cleared!"));
     }else{
       for (var r2=0;r2<ROWS;r2++) for (var c2=0;c2<COLS;c2++)
         if (board[r2][c2] && board[r2][c2].type === other.type) clears.add(key(r2,c2));
-      toast("新星爆发：清掉所有" + GEMS[other.type].name + "！");
+      toast(T("新星爆发：清掉所有","Nova blast: cleared all ") + GEMS[other.type].name + "!");
     }
     await resolveBoard(clears, null);
     await afterMove();
@@ -777,7 +781,7 @@ async function afterMove(){
   if (state.score >= cfg.target && state.moves <= 0){ endLevel(true); return; }
   if (state.moves <= 0){ endLevel(state.score >= cfg.target); return; }
   if (!findMove()){
-    toast("没有可走的步了，自动洗牌 🔀");
+    toast(T("没有可走的步了，自动洗牌 🔀","No moves left, shuffling 🔀"));
     await sleep(650);
     shuffleBoard();
   }
@@ -841,17 +845,17 @@ function endLevel(won){
     }
     sfx.win(); confetti();
     $("resultStars").innerHTML = starHTML(starsFor(state.score, cfg.target));
-    $("resultTitle").textContent = "🎉 第 " + state.level + " 关过关！";
-    $("resultMsg").textContent = "得分 " + fmt(state.score) + " / 目标 " + fmt(cfg.target)
-      + "，累计总分 " + fmt(state.total) + "。成绩已记入排行榜。";
-    $("nextBtn").textContent = "下一关（第 " + (state.level+1) + " 关）→";
+    $("resultTitle").textContent = T("🎉 第 " + state.level + " 关过关！", "🎉 Level " + state.level + " cleared!");
+    $("resultMsg").textContent = T("得分 ","Score ") + fmt(state.score) + T(" / 目标 "," / target ") + fmt(cfg.target)
+      + T("，累计总分 ",". Total ") + fmt(state.total) + T("。成绩已记入排行榜。",". Score saved to the leaderboard.");
+    $("nextBtn").textContent = T("下一关（第 " + (state.level+1) + " 关）→", "Next level (" + (state.level+1) + ") →");
     $("nextBtn").style.display = "";
   }else{
     sfx.lose();
     $("resultStars").innerHTML = starHTML(0);
-    $("resultTitle").textContent = "差一点点…";
-    $("resultMsg").textContent = "得分 " + fmt(state.score) + " / 目标 " + fmt(cfg.target)
-      + "，还差 " + fmt(cfg.target - state.score) + " 分。试试先攒光束和新星再引爆。";
+    $("resultTitle").textContent = T("差一点点…","So close…");
+    $("resultMsg").textContent = T("得分 ","Score ") + fmt(state.score) + T(" / 目标 "," / target ") + fmt(cfg.target)
+      + T("，还差 ",". You need ") + fmt(cfg.target - state.score) + T(" 分。试试先攒光束和新星再引爆。"," more points. Try saving beam and nova gems, then detonate them.");
     $("nextBtn").style.display = "none";
   }
   renderLevelChips();
@@ -879,11 +883,11 @@ function renderLevelChips(){
       b.className = "chip" + (n === state.level ? " cur" : "") + (n > state.unlocked ? " locked" : "");
       b.textContent = n > state.unlocked ? "🔒 " + n : n;
       b.disabled = n > state.unlocked;
-      b.setAttribute("aria-label", "第 " + n + " 关" + (n > state.unlocked ? "（未解锁）" : ""));
+      b.setAttribute("aria-label", T("第 " + n + " 关","Level " + n) + (n > state.unlocked ? T("（未解锁）"," (locked)") : ""));
       b.addEventListener("click", function(){
         if (state.busy) return;
         startLevel(n, false);
-        toast("第 " + n + " 关，目标 " + fmt(levelCfg(n).target) + " 分");
+        toast(T("第 " + n + " 关，目标 ","Level " + n + ", target ") + fmt(levelCfg(n).target) + T(" 分"," points"));
       });
       wrap.appendChild(b);
     })(i);
@@ -893,7 +897,7 @@ function renderLevelChips(){
 /* ================= 排行榜 ================= */
 var wallet = { address:null, name:null, balance:null, watchOnly:false };
 function identity(){
-  return wallet.address ? shortAddr(wallet.address) : "游客";
+  return wallet.address ? shortAddr(wallet.address) : T("游客","Guest");
 }
 function shortAddr(a){ return a.length > 10 ? a.slice(0,4) + "…" + a.slice(-4) : a; }
 function loadLB(){ return store(LB_KEY) || []; }
@@ -934,7 +938,7 @@ function renderLB(){
     var who = li.querySelector(".who");
     who.textContent = e.who;
     var small = document.createElement("small");
-    small.textContent = "打到第 " + e.level + " 关 · " + e.date;
+    small.textContent = T("打到第 " + e.level + " 关 · ","Reached level " + e.level + " · ") + e.date;
     who.appendChild(small);
     ol.appendChild(li);
   });
@@ -988,7 +992,7 @@ boardEl.addEventListener("pointercancel", function(){ pointerStart = null; });
 $("hintBtn").addEventListener("click", function(){
   if (state.busy || state.over) return;
   var move = findMove();
-  if (!move){ toast("没有可走的步，洗牌吧"); return; }
+  if (!move){ toast(T("没有可走的步，洗牌吧","No moves available, try shuffling")); return; }
   move.forEach(function(cell){
     var gem = board[cell[0]][cell[1]];
     if (gem && els[gem.id]){
@@ -1000,22 +1004,22 @@ $("hintBtn").addEventListener("click", function(){
 });
 $("shuffleBtn").addEventListener("click", function(){
   if (state.busy || state.over) return;
-  if (state.moves <= 1){ toast("步数不够洗牌了"); return; }
+  if (state.moves <= 1){ toast(T("步数不够洗牌了","Not enough moves left to shuffle")); return; }
   state.moves--; updateHUD();
   shuffleBoard();
-  toast("已洗牌（-1 步）");
+  toast(T("已洗牌（-1 步）","Shuffled (-1 move)"));
 });
 $("restartBtn").addEventListener("click", function(){
   if (state.busy) return;
   startLevel(state.level, false);
-  toast("第 " + state.level + " 关重开");
+  toast(T("第 " + state.level + " 关重开","Level " + state.level + " restarted"));
 });
 $("nextBtn").addEventListener("click", function(){ startLevel(state.level + 1, true); });
 $("replayBtn").addEventListener("click", function(){ startLevel(state.level, false); });
 $("soundBtn").addEventListener("click", function(){
   state.sound = !state.sound;
   this.textContent = state.sound ? "🔊" : "🔇";
-  this.setAttribute("aria-label", state.sound ? "关闭音效" : "开启音效");
+  this.setAttribute("aria-label", state.sound ? T("关闭音效","Mute sound") : T("开启音效","Unmute sound"));
   if (state.sound) tone(880,.1,"sine",.08);
 });
 
@@ -1063,8 +1067,8 @@ async function connectWalletStandard(){
   var w = candidates[0];
   var result = await w.features["standard:connect"].connect();
   var accounts = (result && result.accounts) || w.accounts || [];
-  if (!accounts.length || !accounts[0].address) throw new Error("钱包没有返回地址");
-  return { name: w.name || "Solana 钱包", address: accounts[0].address };
+  if (!accounts.length || !accounts[0].address) throw new Error(T("钱包没有返回地址","Wallet returned no address"));
+  return { name: w.name || T("Solana 钱包","Solana wallet"), address: accounts[0].address };
 }
 async function fetchBalance(address){
   var res = await fetch("https://api.mainnet-beta.solana.com", {
@@ -1073,7 +1077,7 @@ async function fetchBalance(address){
     body: JSON.stringify({ jsonrpc:"2.0", id:1, method:"getBalance", params:[address] })
   });
   var data = await res.json();
-  if (data.error) throw new Error(data.error.message || "RPC 错误");
+  if (data.error) throw new Error(data.error.message || T("RPC 错误","RPC error"));
   return data.result.value / 1e9;
 }
 function setWallet(address, name, watchOnly){
@@ -1082,28 +1086,28 @@ function setWallet(address, name, watchOnly){
   wallet.watchOnly = !!watchOnly;
   wallet.balance = null;
   $("walletDot").classList.add("on");
-  $("walletName").textContent = shortAddr(address) + (watchOnly ? "（只读）" : "");
-  $("walletSub").textContent = name + " · 正在读取余额…";
-  $("walletBtn").textContent = "断开";
+  $("walletName").textContent = shortAddr(address) + (watchOnly ? T("（只读）"," (read-only)") : "");
+  $("walletSub").textContent = name + T(" · 正在读取余额…"," · Loading balance…");
+  $("walletBtn").textContent = T("断开","Disconnect");
   renderLB();
   fetchBalance(address).then(function(sol){
     wallet.balance = sol;
-    $("walletSub").textContent = name + " · 余额 " + sol.toFixed(4) + " SOL";
+    $("walletSub").textContent = name + T(" · 余额 "," · Balance ") + sol.toFixed(4) + " SOL";
   }).catch(function(){
-    $("walletSub").textContent = name + " · 余额读取失败（网络或 RPC 限流）";
+    $("walletSub").textContent = name + T(" · 余额读取失败（网络或 RPC 限流）"," · Balance unavailable (network or RPC limit)");
   });
 }
 function clearWallet(){
   wallet = { address:null, name:null, balance:null, watchOnly:false };
   $("walletDot").classList.remove("on");
-  $("walletName").textContent = "未连接钱包";
-  $("walletSub").textContent = "分数记在钱包名下 · 只读不转账";
-  $("walletBtn").textContent = "连接 SOL 钱包";
+  $("walletName").textContent = T("未连接钱包","No wallet connected");
+  $("walletSub").textContent = T("分数记在钱包名下 · 只读不转账","Scores saved under your wallet · read-only, no transfers");
+  $("walletBtn").textContent = T("连接 SOL 钱包","Connect SOL wallet");
   renderLB();
 }
 $("walletBtn").addEventListener("click", function(){
-  if (wallet.address){ clearWallet(); toast("已断开钱包"); return; }
-  $("walletMsg").textContent = "在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。";
+  if (wallet.address){ clearWallet(); toast(T("已断开钱包","Wallet disconnected")); return; }
+  $("walletMsg").textContent = T("在 Solana Seeker 上会唤起 Seed Vault 授权；在桌面浏览器会连接 Phantom / Solflare。只读取地址和余额，不需要私钥，绝不转账。","On Solana Seeker this opens Seed Vault to authorize; on desktop it connects Phantom / Solflare. It only reads your address and balance. No private key needed, and it never transfers funds.");
   $("walletOverlay").classList.add("open");
 });
 $("walletClose").addEventListener("click", function(){
@@ -1115,14 +1119,14 @@ $("walletOverlay").addEventListener("click", function(e){
 $("connectBtn").addEventListener("click", async function(){
   var btn = this;
   btn.disabled = true;
-  btn.textContent = "正在唤起钱包…";
+  btn.textContent = T("正在唤起钱包…","Opening wallet…");
   try{
     var viaStandard = null;
     try{ viaStandard = await connectWalletStandard(); }catch(e){ viaStandard = null; }
     if (viaStandard){
       setWallet(viaStandard.address, viaStandard.name, false);
       $("walletOverlay").classList.remove("open");
-      toast("钱包已连接：" + shortAddr(viaStandard.address));
+      toast(T("钱包已连接：","Wallet connected: ") + shortAddr(viaStandard.address));
       return;
     }
     var inj = injectedProvider();
@@ -1130,33 +1134,69 @@ $("connectBtn").addEventListener("click", async function(){
       var resp = await inj.provider.connect();
       var addr = (resp && resp.publicKey && resp.publicKey.toString()) ||
                  (inj.provider.publicKey && inj.provider.publicKey.toString());
-      if (!addr) throw new Error("钱包没有返回地址");
+      if (!addr) throw new Error(T("钱包没有返回地址","Wallet returned no address"));
       setWallet(addr, inj.name, false);
       $("walletOverlay").classList.remove("open");
-      toast("钱包已连接：" + shortAddr(addr));
+      toast(T("钱包已连接：","Wallet connected: ") + shortAddr(addr));
       return;
     }
-    $("walletMsg").textContent = "没检测到钱包。在 Seeker 上请用 webshell 打包版打开（会唤起 Seed Vault）；桌面请先安装 Phantom / Solflare 扩展。你也可以粘贴地址只读查看，或先以游客身份玩，分数照样上榜。";
+    $("walletMsg").textContent = T("没检测到钱包。在 Seeker 上请用 webshell 打包版打开（会唤起 Seed Vault）；桌面请先安装 Phantom / Solflare 扩展。你也可以粘贴地址只读查看，或先以游客身份玩，分数照样上榜。","No wallet detected. On Seeker, open the packaged app (it opens Seed Vault); on desktop, install the Phantom / Solflare extension first. You can also paste an address for read-only viewing, or play as a guest — your score still counts.");
   }catch(err){
-    $("walletMsg").textContent = "连接失败：" + (err && err.message ? err.message : "用户取消或钱包拒绝") + "。可以重试，或粘贴地址只读查看。";
+    $("walletMsg").textContent = T("连接失败：","Connection failed: ") + (err && err.message ? err.message : T("用户取消或钱包拒绝","cancelled or rejected by wallet")) + T("。可以重试，或粘贴地址只读查看。",". Try again, or paste an address for read-only viewing.");
   }finally{
     btn.disabled = false;
-    btn.textContent = "连接钱包";
+    btn.textContent = T("连接钱包","Connect wallet");
   }
 });
 $("watchBtn").addEventListener("click", function(){
   var addr = $("addrInput").value.trim();
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)){
-    $("walletMsg").textContent = "这个地址格式不对，Solana 地址是 32–44 位 Base58 字符，再检查一下。";
+    $("walletMsg").textContent = T("这个地址格式不对，Solana 地址是 32–44 位 Base58 字符，再检查一下。","That address looks wrong. A Solana address is 32-44 Base58 characters. Please check it.");
     return;
   }
-  setWallet(addr, "只读地址", true);
+  setWallet(addr, T("只读地址","Read-only address"), true);
   $("walletOverlay").classList.remove("open");
-  toast("已按地址记分：" + shortAddr(addr));
+  toast(T("已按地址记分：","Scoring under address: ") + shortAddr(addr));
 });
 
 /* ================= 初始化 ================= */
 (function init(){
+  if (LANG === "en"){
+    $("walletName").textContent = "No wallet connected";
+    $("walletSub").textContent = "Scores saved under your wallet · read-only, no transfers";
+    $("walletBtn").textContent = "Connect SOL wallet";
+    $("soundBtn").setAttribute("aria-label","Toggle sound"); $("soundBtn").title = "Toggle sound";
+    var labels = document.querySelectorAll(".hud .label");
+    if (labels[0]) labels[0].textContent = "Level";
+    if (labels[1]) labels[1].firstChild.textContent = "Score ";
+    if (labels[2]) labels[2].textContent = "Moves left";
+    $("board").setAttribute("aria-label","8 by 8 gem board. Swipe or tap adjacent gems to swap.");
+    $("hintBtn").textContent = "💡 Hint";
+    $("shuffleBtn").textContent = "🔀 Shuffle";
+    $("restartBtn").textContent = "↻ Restart level";
+    var rows = document.querySelectorAll(".howto .row span:last-child");
+    if (rows[0]) rows[0].innerHTML = "<b>Match 4</b> to create a beam gem that clears a full row or column.";
+    if (rows[1]) rows[1].innerHTML = "<b>Match 5</b> to create a nova. Swap it with any gem to clear every gem of that color.";
+    if (rows[2]) rows[2].textContent = "Swipe, or tap one gem then an adjacent gem, to swap. Longer chains score more per gem. Reach the target score before you run out of moves.";
+    var cards = document.querySelectorAll(".side .card");
+    if (cards[0]){ cards[0].querySelector("h2").textContent = "🏆 Leaderboard";
+      cards[0].querySelector(".sub").textContent = "Your best scores on this device, recorded under your wallet address once connected.";
+      $("lbEmpty").innerHTML = "No scores yet<br>Finish a level to get on the board"; }
+    if (cards[1]){ cards[1].querySelector("h2").textContent = "Levels";
+      cards[1].querySelector(".sub").textContent = "Clear a level to unlock the next. Later levels add gem colors and raise the target."; }
+    if (cards[2]){ cards[2].querySelector("h2").textContent = "Total score";
+      cards[2].querySelector(".sub").innerHTML = 'This run <b id="totalScore" style="color:var(--ink)">0</b> · Best <b id="bestScore" style="color:var(--ink)">0</b>'; }
+    $("walletTitle").textContent = "Connect SOL wallet";
+    $("walletMsg").textContent = "On Solana Seeker this opens Seed Vault to authorize; on desktop it connects Phantom / Solflare. It only reads your address and balance. No private key needed, and it never transfers funds.";
+    $("connectBtn").textContent = "Connect wallet";
+    $("addrInput").placeholder = "Or paste a wallet address (read-only)";
+    $("addrInput").setAttribute("aria-label","Wallet address");
+    $("watchBtn").textContent = "View";
+    $("walletClose").textContent = "Play as guest";
+    $("resultTitle").textContent = "Level cleared!";
+    $("nextBtn").textContent = "Next level →";
+    $("replayBtn").textContent = "Replay this level";
+  }
   var cells = $("cells");
   for (var i=0;i<64;i++){
     var cellEl = document.createElement("i");
